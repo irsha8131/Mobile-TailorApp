@@ -1,62 +1,83 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
+import {
+    View,
+    Text,
+    Alert,
+    TextInput,
+    TouchableOpacity,
+    StyleSheet,
+    ActivityIndicator,
+} from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useDispatch } from "react-redux";
 import { setUser } from "../redux/userSlice";
+import { supabase } from "../config/supabase";
 import { APIURL } from "../config/config";
 
 export default function Login({ navigation }) {
-    const [username, setUsername] = useState("");
+    const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
     const [loading, setLoading] = useState(false);
 
-
-    const [usernameError, setUsernameError] = useState("");
+    const [emailError, setEmailError] = useState("");
     const [passwordError, setPasswordError] = useState("");
 
     const dispatch = useDispatch();
 
     const handleLogin = async () => {
-        if (!username || !password) {
-            setUsernameError(!username ? "Enter username" : "");
+        if (!email || !password) {
+            setEmailError(!email ? "Enter email" : "");
             setPasswordError(!password ? "Enter password" : "");
             return;
         }
 
         setLoading(true);
-        setUsernameError("");
+        setEmailError("");
         setPasswordError("");
 
         try {
-            const res = await fetch(`${APIURL}/api/login`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ username, password }),
+            const { data, error } = await supabase.auth.signInWithPassword({
+                email,
+                password,
             });
 
-            const data = await res.json();
-
-            if (data.success) {
-                await AsyncStorage.setItem("user", JSON.stringify(data.user));
-                dispatch(setUser(data.user));
-                navigation.replace("Home", { user: data.user });
-                // navigation.replace("NewVideoFile", { user: data.user });
-
-            } else {
-                const msg = data.message?.toLowerCase();
-
-
-                if (msg?.includes("user")) {
-                    setUsernameError(data.message);
-                } else if (msg?.includes("password")) {
-                    setPasswordError(data.message);
-                } else {
-                    setPasswordError(data.message || "Login failed");
-                }
+            if (error) {
+                Alert.alert("Login Failed", error.message);
+                return;
             }
+
+            if (!data?.session) {
+                Alert.alert("Login Failed", "No active session found. Please try again.");
+                return;
+            }
+
+            const response = await fetch(
+                `${APIURL}/api/me?user_id=${data.user.id}`
+            );
+
+            if (!response.ok) {
+                throw new Error(`Request failed with status ${response.status}`);
+            }
+
+            const result = await response.json();
+
+            if (!result.success) {
+                Alert.alert("Error", result.message || "Failed to fetch user details");
+                return;
+            }
+
+            await AsyncStorage.setItem(
+                "user",
+                JSON.stringify(result.user)
+            );
+
+            dispatch(setUser(result.user));
+
+            navigation.replace("Home", { user: result.user });
+
         } catch (err) {
-            setPasswordError("Something went wrong");
+            Alert.alert("Error", err.message || "Something went wrong");
         } finally {
             setLoading(false);
         }
@@ -68,26 +89,29 @@ export default function Login({ navigation }) {
 
                 <Text style={styles.title}>Login</Text>
 
-                <Text style={styles.label}>Username</Text>
+                <Text style={styles.label}>Email</Text>
+
                 <TextInput
                     style={[
                         styles.input,
-                        usernameError ? styles.inputError : null,
+                        emailError ? styles.inputError : null,
                     ]}
-                    placeholder="Enter username"
-                    value={username}
+                    placeholder="Enter email"
+                    value={email}
                     onChangeText={(text) => {
-                        setUsername(text);
-                        setUsernameError("");
+                        setEmail(text);
+                        setEmailError("");
                     }}
                     autoCapitalize="none"
+                    keyboardType="email-address"
                 />
-                {usernameError ? (
-                    <Text style={styles.errorText}>{usernameError}</Text>
+
+                {emailError ? (
+                    <Text style={styles.errorText}>{emailError}</Text>
                 ) : null}
 
-
                 <Text style={styles.label}>Password</Text>
+
                 <TextInput
                     style={[
                         styles.input,
@@ -101,12 +125,16 @@ export default function Login({ navigation }) {
                         setPasswordError("");
                     }}
                 />
+
                 {passwordError ? (
                     <Text style={styles.errorText}>{passwordError}</Text>
                 ) : null}
 
                 <TouchableOpacity
-                    style={[styles.button, loading && styles.buttonDisabled]}
+                    style={[
+                        styles.button,
+                        loading && styles.buttonDisabled,
+                    ]}
                     onPress={handleLogin}
                     disabled={loading}
                 >
@@ -117,15 +145,19 @@ export default function Login({ navigation }) {
                     )}
                 </TouchableOpacity>
 
-                {/* 🔥 REGISTER */}
-                <TouchableOpacity onPress={() => navigation.navigate("Register")}>
-                    <Text style={styles.link}>Don't have account? Register</Text>
+                <TouchableOpacity
+                    onPress={() => navigation.navigate("Register")}
+                >
+                    <Text style={styles.link}>
+                        Don't have an account? Register
+                    </Text>
                 </TouchableOpacity>
 
             </View>
         </View>
     );
 }
+
 const styles = StyleSheet.create({
     container: {
         flex: 1,
@@ -139,16 +171,12 @@ const styles = StyleSheet.create({
         padding: 20,
         borderRadius: 15,
         elevation: 5,
+        direction: "ltr",
     },
 
     title: {
         fontSize: 26,
         fontWeight: "bold",
-        marginBottom: 5,
-    },
-
-    subtitle: {
-        color: "gray",
         marginBottom: 20,
     },
 

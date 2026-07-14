@@ -11,47 +11,6 @@ export default function AddClient({ navigation, route }) {
   const [loading, setLoading] = useState(false);
 
 
-  // const handleSave = async () => {
-  //   if (!clientName || !mobile) {
-  //     setMobileError("Mobile number required");
-  //     return;
-  //   }
-
-  //   try {
-  //     const res = await fetch(`${APIURL}/api/client`, {
-  //       method: "POST",
-  //       headers: {
-  //         "Content-Type": "application/json",
-  //       },
-  //       body: JSON.stringify({
-  //         client_name: clientName,
-  //         mobile: mobile,
-  //         notes: notes,
-  //       }),
-  //     });
-
-  //     const data = await res.json();
-  //     console.log(data, "data-----------")
-  //     if (data.success) {
-  //       setMobileError("");
-
-  //       navigation.replace("Measurements", {
-  //         clientData: data.client,
-  //       });
-  //     } else {
-  //       if (data.message?.toLowerCase().includes("mobile")) {
-  //         setMobileError("Mobile number already exists");
-  //       } else {
-  //         Alert.alert("Error", data.message);
-  //       }
-  //     }
-  //   } catch (err) {
-  //     console.log(err);
-  //     Alert.alert("Error", "API Failed");
-  //   }
-  // };
-
-
   const handleSave = async () => {
     if (!clientName || !mobile) {
       setMobileError("Mobile number required");
@@ -72,6 +31,10 @@ export default function AddClient({ navigation, route }) {
           notes: notes,
         }),
       });
+
+        if (!res.ok) {
+                throw new Error(`Request failed with status ${res.status}`);
+            }
 
       const data = await res.json();
 
@@ -120,28 +83,34 @@ export default function AddClient({ navigation, route }) {
         style={styles.input}
         value={clientName}
         onChangeText={setClientName}
+
       />
 
       <TextInput
         placeholder="Enter mobile number"
-        style={[
-          styles.input,
-          mobileError ? { borderColor: "red" } : null,
-        ]}
+        style={styles.input}
         value={mobile}
         onChangeText={(text) => {
           setMobile(text);
           setMobileError("");
         }}
         keyboardType="numeric"
+        textAlign="right"
       />
+      
       {mobileError ? (
         <Text style={styles.errorText}>{mobileError}</Text>
       ) : null}
 
       <TextInput
         placeholder="Enter notes"
-        style={[styles.input, { height: 80 }]}
+        style={[
+          styles.input,
+          {
+            height: 80,
+            textAlignVertical: "top",
+          },
+        ]}
         value={notes}
         onChangeText={setNotes}
         multiline
@@ -149,11 +118,7 @@ export default function AddClient({ navigation, route }) {
 
     </View>
   );
-
 }
-
-
-
 
 const styles = StyleSheet.create({
   container: {
@@ -179,11 +144,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 20,
-  },
-
-  back: {
-    fontSize: 24,
-    color: "#000",
+    direction: 'ltr',
   },
 
   saveIcon: {
@@ -206,6 +167,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#ddd",
     fontSize: 14,
+    textAlign: "right",
+    writingDirection: "rtl",
   },
 
   textarea: {

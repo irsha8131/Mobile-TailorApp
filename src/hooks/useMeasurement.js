@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Alert } from "react-native";
 import { APIURL } from "../config/config";
 
-export const useMeasurement = (clientData, navigation, fields) => {
-    const clientId = clientData?.client_id;
+export const useMeasurement = (clientData, navigation, fields, selectedTemplateCode) => {
+    const clientId = clientData?._id;
     const [childName, setChildName] = useState("");
     const [values, setValues] = useState({});
 
@@ -25,7 +25,7 @@ export const useMeasurement = (clientData, navigation, fields) => {
         setValues({ ...values, [key]: value });
     };
 
-    const handleSubmit = async (Id, customer_measured_name) => {
+    const handleSubmit = async (Id, customer_measured_name, notes) => {
         if (!clientId) {
             Alert.alert("Error", "Client ID missing");
             return;
@@ -45,7 +45,10 @@ export const useMeasurement = (clientData, navigation, fields) => {
                         is_default: 0,
                         parent_id: Id,
                         customer_measured_name: customer_measured_name,
+                        templet_id: selectedTemplateCode,
+                        notes: notes,
                         ...values,
+
                     }),
                 }
             );
